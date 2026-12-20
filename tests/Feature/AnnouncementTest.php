@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/** Közlemények: nyilvános aktív lista és admin CRUD. */
+/** Közlemények: aktív lista belépett felhasználóknak és admin CRUD. */
 class AnnouncementTest extends TestCase
 {
     use DatabaseTransactions;
@@ -39,8 +39,16 @@ class AnnouncementTest extends TestCase
         ]);
     }
 
-    public function test_active_returns_only_announcements_valid_today_without_auth(): void
+    public function test_active_requires_login(): void
     {
+        Announcement::create(['message' => 'ma', 'starts_on' => '2030-07-10', 'ends_on' => '2030-07-10']);
+
+        $this->getJson('/api/announcements/active')->assertUnauthorized();
+    }
+
+    public function test_active_returns_only_announcements_valid_today(): void
+    {
+        Sanctum::actingAs($this->makeUser('user'));
         Announcement::create(['message' => 'múlt', 'starts_on' => '2030-07-01', 'ends_on' => '2030-07-09']);
         Announcement::create(['message' => 'ma kezdődik', 'starts_on' => '2030-07-10', 'ends_on' => '2030-07-20']);
         Announcement::create(['message' => 'ma ér véget', 'starts_on' => '2030-07-05', 'ends_on' => '2030-07-10']);

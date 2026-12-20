@@ -8,7 +8,7 @@ use Illuminate\Http\Response;
 
 class AnnouncementController extends Controller
 {
-    /** Nyilvános: a ma érvényes közlemények (főoldal, rendelés oldal). */
+    /** Belépett felhasználóknak: a ma érvényes közlemények (főoldal, rendelés oldal). */
     public function active()
     {
         return response()->json(

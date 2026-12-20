@@ -32,7 +32,6 @@ Route::prefix('auth')->group(function () {
 
 Route::get('products', [ProductController::class, 'index']);
 Route::get('products/{product}', [ProductController::class, 'show']);
-Route::get('announcements/active', [AnnouncementController::class, 'active']);
 
 
 /* Authenticated user endpoints */
@@ -44,6 +43,7 @@ Route::middleware('auth:sanctum')->prefix('auth')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('announcements/active', [AnnouncementController::class, 'active']);
     Route::get('orderSchedules', [OrderScheduleController::class, 'index']);
     Route::get('orderSchedules/{orderSchedule}', [OrderScheduleController::class, 'show']);
     Route::post('orders', [OrderController::class, 'store']);
