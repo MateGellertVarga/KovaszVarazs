@@ -15,11 +15,14 @@ use Illuminate\Support\Facades\DB;
  *   [ { "name": "Klaudia Gubicova", "aliases": ["Klaudi", "Klaudia Gubicova"] }, ... ]
  * A "name" lesz a vevő megjelenített neve (regisztrált usernél a user neve látszik).
  *
- *   php artisan customers:import-groups storage/app/private/customer-groups.json --dry-run
+ * Két fázis: a terv csak olvas (a --dry-run itt meg is áll), a végrehajtás csoportonként
+ * egy rövid tranzakció, így távoli adatbázison sem tart sokáig zárolást.
+ *
+ *   php artisan customers:import-groups customer-groups.json --dry-run
  */
 class ImportCustomerGroups extends Command
 {
-    protected $signature = 'customers:import-groups {file : JSON fájl útvonala} {--dry-run : Visszagörgeti a változásokat}';
+    protected $signature = 'customers:import-groups {file : JSON fájl útvonala} {--dry-run : Csak megmutatja, mi történne; semmit nem ír}';
 
     protected $description = 'Vevő-összevonások importálása JSON fájlból';
 
@@ -36,71 +39,98 @@ class ImportCustomerGroups extends Command
             return self::FAILURE;
         }
 
-        $dryRun = (bool) $this->option('dry-run');
-        $merged = 0;
-        $renamed = 0;
+        // ---- Terv (csak olvasás) ----
+        $aliasMap = CustomerAlias::pluck('customer_id', 'alias_key')->all();
+        $aliasKeysByCustomer = [];
+        foreach ($aliasMap as $key => $customerId) {
+            $aliasKeysByCustomer[$customerId][$key] = true;
+        }
+        $customers = Customer::get(['id', 'name', 'user_id'])->keyBy('id');
+        $orderCounts = DB::table('orders')->whereNotNull('customer_id')
+            ->groupBy('customer_id')
+            ->select('customer_id', DB::raw('COUNT(*) as cnt'))
+            ->pluck('cnt', 'customer_id')->all();
+
+        $plan = [];     // [target_id, [source_ids], new_name|null]
         $missing = [];
         $conflicts = [];
+        $owner = [];    // customer_id => csoport neve (egy vevő csak egy csoportba kerülhet)
+        foreach ($groups as $group) {
+            $name = trim((string) ($group['name'] ?? ''));
+            $spellings = array_unique(array_filter(array_merge([$name], $group['aliases'] ?? [])));
 
-        DB::beginTransaction();
-        try {
-            foreach ($groups as $group) {
-                $name = trim((string) ($group['name'] ?? ''));
-                $spellings = array_unique(array_filter(array_merge([$name], $group['aliases'] ?? [])));
-
-                $customers = collect();
-                foreach ($spellings as $spelling) {
-                    $alias = CustomerAlias::where('alias_key', CustomerNameNormalizer::key($spelling))->first();
-                    if ($alias) {
-                        $customers->put($alias->customer_id, $alias->customer_id);
-                    } elseif ($spelling !== $name) {
-                        $missing[] = $spelling;
-                    }
-                }
-                if ($customers->isEmpty()) {
-                    continue;
-                }
-
-                $customers = Customer::whereIn('id', $customers->values())->get();
-                // cél: regisztrált user vevője, különben amelyiknek a kulcsa a csoport nevével egyezik, különben a legtöbb rendelésű
-                $nameKey = CustomerNameNormalizer::key($name);
-                $target = $customers->firstWhere('user_id', '!=', null)
-                    ?? $customers->first(fn ($c) => $c->aliases()->where('alias_key', $nameKey)->exists())
-                    ?? $customers->sortByDesc(fn ($c) => $c->orders()->count())->first();
-
-                try {
-                    $merger->merge($target, $customers->where('id', '!=', $target->id));
-                    $merged += $customers->count() - 1;
-                } catch (\InvalidArgumentException $e) {
-                    $conflicts[] = $e->getMessage();
-                    continue;
-                }
-
-                if ($name !== '' && $target->name !== $name) {
-                    $target->update(['name' => $name]);
-                    $renamed++;
+            $ids = [];
+            foreach ($spellings as $spelling) {
+                $customerId = $aliasMap[CustomerNameNormalizer::key($spelling)] ?? null;
+                if ($customerId) {
+                    $ids[$customerId] = true;
+                } elseif ($spelling !== $name) {
+                    $missing[] = $spelling;
                 }
             }
-
-            $this->info("Beolvasztott vevők: $merged, átnevezve: $renamed, vevők összesen: " . Customer::count());
-            if ($missing) {
-                $this->warn('Az adatban nem talált írásmódok: ' . implode(', ', array_unique($missing)));
-            }
-            foreach ($conflicts as $conflict) {
-                $this->error("Kihagyva: $conflict");
+            $ids = array_keys($ids);
+            if (!$ids) {
+                continue;
             }
 
-            if ($dryRun) {
-                DB::rollBack();
-                $this->warn('Dry run: semmi nem lett elmentve.');
-            } else {
-                DB::commit();
+            foreach ($ids as $id) {
+                if (isset($owner[$id]) && $owner[$id] !== $name) {
+                    $conflicts[] = "{$name}: a(z) #{$id} vevő már a(z) {$owner[$id]} csoportban van";
+                    continue 2;
+                }
             }
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            throw $e;
+            $registered = array_values(array_filter($ids, fn ($id) => $customers[$id]->user_id !== null));
+            if (count($registered) > 1) {
+                $conflicts[] = "{$name}: több regisztrált felhasználó egy csoportban";
+                continue;
+            }
+
+            // cél: regisztrált user vevője, különben akinek írásmódja egyezik a csoport nevével, különben a legtöbb rendelésű
+            $nameKey = CustomerNameNormalizer::key($name);
+            $target = $registered[0]
+                ?? (collect($ids)->first(fn ($id) => isset($aliasKeysByCustomer[$id][$nameKey]))
+                ?? collect($ids)->sortByDesc(fn ($id) => $orderCounts[$id] ?? 0)->first());
+            $sources = array_values(array_diff($ids, [$target]));
+
+            foreach ($ids as $id) {
+                $owner[$id] = $name;
+            }
+            $newName = ($name !== '' && $customers[$target]->name !== $name) ? $name : null;
+            if ($sources || $newName) {
+                $plan[] = [$target, $sources, $newName];
+            }
         }
 
+        $mergeCount = array_sum(array_map(fn ($p) => count($p[1]), $plan));
+        $renameCount = count(array_filter($plan, fn ($p) => $p[2] !== null));
+        $this->info("Beolvasztandó vevők: $mergeCount, átnevezendő: $renameCount, vevők összesen utána: "
+            . ($customers->count() - $mergeCount));
+        if ($missing) {
+            $this->warn('Az adatban nem talált írásmódok: ' . implode(', ', array_unique($missing)));
+        }
+        foreach ($conflicts as $conflict) {
+            $this->error("Kihagyva: $conflict");
+        }
+
+        if ($this->option('dry-run')) {
+            $this->warn('Dry run: semmi nem lett elmentve.');
+            return self::SUCCESS;
+        }
+
+        // ---- Végrehajtás: csoportonként rövid tranzakció ----
+        foreach ($plan as [$targetId, $sourceIds, $newName]) {
+            DB::transaction(function () use ($merger, $targetId, $sourceIds, $newName) {
+                $target = Customer::findOrFail($targetId);
+                if ($sourceIds) {
+                    $merger->merge($target, Customer::whereIn('id', $sourceIds)->get());
+                }
+                if ($newName !== null) {
+                    $target->update(['name' => $newName]);
+                }
+            });
+        }
+
+        $this->info('Kész. Vevők összesen: ' . Customer::count());
         return self::SUCCESS;
     }
 }
