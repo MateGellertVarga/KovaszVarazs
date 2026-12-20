@@ -10,7 +10,12 @@ import { ConfirmService } from '../../../services/confirm.service';
 import {
   CostModel,
   StatisticsModel,
+  TopCustomerModel,
+  TopCustomersModel,
 } from '../../../../models/statisticsModel';
+
+/** Ennyi vásárló látszik a rangsorban, amíg nem kérik az összeset. */
+const TOP_CUSTOMERS_PREVIEW = 10;
 
 @Component({
   selector: 'app-admin-statistics-page',
@@ -47,6 +52,18 @@ export class AdminStatisticsPageComponent implements OnInit {
   editingCost: CostModel | null = null;
   totalSales: number = 0;
   totalCosts: number = 0;
+
+  topCustomers: TopCustomerModel[] = [];
+  topCustomersLoading: boolean = true;
+  topCustomersError: boolean = false;
+  showAllTopCustomers: boolean = false;
+  readonly topCustomersPreview = TOP_CUSTOMERS_PREVIEW;
+
+  get visibleTopCustomers(): TopCustomerModel[] {
+    return this.showAllTopCustomers
+      ? this.topCustomers
+      : this.topCustomers.slice(0, TOP_CUSTOMERS_PREVIEW);
+  }
 
   ngOnInit() {
     this.loadStatistics();
@@ -94,6 +111,7 @@ export class AdminStatisticsPageComponent implements OnInit {
     this.isLoading = true;
     const requestedDate = this.currentDate;
     const requestedType = this.type;
+    this.loadTopCustomers();
 
     const request =
       this.type === 'monthly'
@@ -138,6 +156,52 @@ export class AdminStatisticsPageComponent implements OnInit {
       error: (err) => {
         console.error(err);
         this.isLoading = false;
+      },
+    });
+  }
+
+  /**
+   * Vásárlói rangsor (fizetett összeg szerint) külön kérésben, hogy egy hiba
+   * ne akassza meg a bevétel/kiadás statisztikát.
+   */
+  loadTopCustomers() {
+    this.topCustomersLoading = true;
+    this.topCustomersError = false;
+    this.showAllTopCustomers = false;
+    const requestedDate = this.currentDate;
+    const requestedType = this.type;
+
+    const request =
+      this.type === 'monthly'
+        ? this.dataService.getTopCustomersMonth(
+            this.formatMonth(this.currentDate),
+          )
+        : this.dataService.getTopCustomersYear(
+            this.currentDate.getFullYear().toString(),
+          );
+
+    request.subscribe({
+      next: (result: TopCustomersModel) => {
+        if (
+          requestedDate !== this.currentDate ||
+          requestedType !== this.type
+        ) {
+          return;
+        }
+        this.topCustomers = result.customers;
+        this.topCustomersLoading = false;
+      },
+      error: (err) => {
+        if (
+          requestedDate !== this.currentDate ||
+          requestedType !== this.type
+        ) {
+          return;
+        }
+        console.error('Hiba a vásárlói rangsor betöltésekor:', err);
+        this.topCustomers = [];
+        this.topCustomersError = true;
+        this.topCustomersLoading = false;
       },
     });
   }

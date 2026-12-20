@@ -1,6 +1,11 @@
 @import 'tailwindcss';
 @import "primeicons/primeicons.css";
 
+/* Full HD (1920px) admin nézetekhez: 3xl = 1800px, a 2xl (1536px) után rendeződik. */
+@theme {
+  --breakpoint-3xl: 112.5rem;
+}
+
 /* Admin űrlapmezők – a vásárlói oldalak inputjainak kinézetével. */
 @layer components {
   .kv-label {

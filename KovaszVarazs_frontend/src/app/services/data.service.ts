@@ -5,7 +5,11 @@ import { map, Observable } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { OrderScheduleModel } from '../../models/orderScheduleModel';
 import { ProductModel } from '../../models/productModel';
-import { CostModel, StatisticsModel } from '../../models/statisticsModel';
+import {
+  CostModel,
+  StatisticsModel,
+  TopCustomersModel,
+} from '../../models/statisticsModel';
 import { RequestModel } from '../../models/requestModel';
 import { OrderSeedModel } from '../../models/orderSeedModel';
 import { UserModel } from '../../models/userModel';
@@ -193,6 +197,18 @@ export class DataService {
   getStatisticsYear(year: string): Observable<StatisticsModel> {
     return this.http.get<StatisticsModel>(
       `${this.configService.apiUrl}/statistics/yearly?year=${year}`,
+    );
+  }
+
+  getTopCustomersMonth(month: string): Observable<TopCustomersModel> {
+    return this.http.get<TopCustomersModel>(
+      `${this.configService.apiUrl}/statistics/monthlyTop?month=${month}`,
+    );
+  }
+
+  getTopCustomersYear(year: string): Observable<TopCustomersModel> {
+    return this.http.get<TopCustomersModel>(
+      `${this.configService.apiUrl}/statistics/yearlyTop?year=${year}`,
     );
   }
 
