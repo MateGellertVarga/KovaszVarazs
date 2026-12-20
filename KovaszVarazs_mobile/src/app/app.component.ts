@@ -8,6 +8,7 @@ import { Keyboard } from '@capacitor/keyboard';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { PushNotificationService } from './services/push-notification.service';
+import { AppUpdateService } from './services/app-update.service';
 
 @Component({
   selector: 'app-root',
@@ -22,11 +23,13 @@ export class AppComponent implements OnInit {
     private router: Router,
     private platform: Platform,
     private toastController: ToastController,
-    private pushNotificationService: PushNotificationService
+    private pushNotificationService: PushNotificationService,
+    private appUpdateService: AppUpdateService
   ) {
     this.platform.ready().then(() => {
       this.exitAppOnDoubleTap();
       this.resumeApp();
+      this.appUpdateService.checkForUpdate();
     });
 
     StatusBar.setStyle({ style: Style.Light });
@@ -80,6 +83,7 @@ export class AppComponent implements OnInit {
 
   resumeApp() {
     this.platform.resume.subscribe(async () => {
+      this.appUpdateService.checkForUpdate();
       if (this.router.url.includes('/tabs/orders')) {
         this.router
           .navigateByUrl('/tabs/products', { skipLocationChange: true })

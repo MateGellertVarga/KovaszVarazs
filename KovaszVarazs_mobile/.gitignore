@@ -12,6 +12,8 @@ $RECYCLE.BIN/
 *.log
 log.txt
 .env
+# a .env-ből generált értékek (scripts/set-env.js)
+/src/environments/app-env.ts
 
 
 /.sourcemaps
