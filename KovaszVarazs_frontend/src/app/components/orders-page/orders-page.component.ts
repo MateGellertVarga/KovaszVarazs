@@ -9,6 +9,7 @@ import { DialogModule } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { OrderModalComponent } from '../order-modal/order-modal.component';
 import { RouterLink } from '@angular/router';
+import { AnnouncementsComponent } from '../announcements/announcements.component';
 
 @Component({
   selector: 'app-orders-page',
@@ -20,6 +21,7 @@ import { RouterLink } from '@angular/router';
     FormsModule,
     OrderModalComponent,
     RouterLink,
+    AnnouncementsComponent,
   ],
   providers: [DatePipe],
   templateUrl: './orders-page.component.html',
@@ -41,9 +43,12 @@ export class OrdersPageComponent {
   showInfo: boolean = true;
 
   isDeleteDialogOpen = false;
+  /** Sütésnapok megjegyzése (order_schedule_id → note), a rendelés kártyák felett jelenik meg. */
+  scheduleNotes: Record<number, string> = {};
 
   ngOnInit(): void {
     if (this.authService.loggedInUser) {
+      this.loadScheduleNotes();
       this.dataService
         .getActiveOrdersByUserId(this.authService.loggedInUser.id)
         .subscribe({
@@ -61,6 +66,20 @@ export class OrdersPageComponent {
     } else {
       this.isLoading = false;
     }
+  }
+
+  private loadScheduleNotes() {
+    this.dataService.getOrderSchedules(0, 50).subscribe({
+      next: (schedules) => {
+        const notes: Record<number, string> = {};
+        for (const s of schedules) {
+          const note = s.note?.trim();
+          if (note) notes[s.id] = note;
+        }
+        this.scheduleNotes = notes;
+      },
+      error: (err) => console.error('Hiba a sütésnapok betöltésekor:', err),
+    });
   }
 
   isPastDeadline(dateString: string | Date | undefined): boolean {

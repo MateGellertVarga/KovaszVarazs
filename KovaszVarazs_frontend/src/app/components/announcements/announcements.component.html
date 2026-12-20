@@ -1,0 +1,21 @@
+@for (a of announcements; track a.id) {
+  <div class="flex justify-center">
+    <div
+      class="relative mb-4 inline-flex max-w-2xl items-start gap-3 rounded-2xl bg-white py-4 pr-9 pl-5 text-[#7a5334] ring-1 ring-[#c68958]/40 animate-fadeInUp"
+    >
+      <button
+        type="button"
+        (click)="dismiss(a)"
+        aria-label="Bezárás"
+        class="absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-white text-[#7a5334]"
+      >
+        <span class="pi pi-times text-xs"></span>
+      </button>
+      <span class="pi pi-megaphone mt-0.5 text-2xl! text-[#c68958]"></span>
+      <div class="text-sm leading-relaxed">
+        <div class="font-semibold">Figyelem!</div>
+        <div class="whitespace-pre-line">{{ a.message }}</div>
+      </div>
+    </div>
+  </div>
+}

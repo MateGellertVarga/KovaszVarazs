@@ -4,6 +4,9 @@
   <section class="relative overflow-hidden">
     <div class="absolute inset-0 bg-[#f8eada]"></div>
     <div class="relative container mx-auto px-4 py-10 sm:py-14 lg:py-16">
+      @if (authService.loggedInUser) {
+        <app-announcements></app-announcements>
+      }
       <div class="grid lg:grid-cols-2 gap-10 items-center">
         <div class="reveal text-center sm:text-left md:ml-4">
           <h1

@@ -1,0 +1,51 @@
+@if (announcement) {
+  <app-admin-modal
+    [title]="announcement.id != 0 ? 'Közlemény módosítása' : 'Új közlemény'"
+    [isSaving]="isSaving"
+    [errorMessage]="errorMessage"
+    (canceled)="canceled.emit()"
+    (saved)="save()"
+  >
+    <div class="space-y-4">
+      <div>
+        <label class="kv-label" for="announcement-message">Szöveg</label>
+        <textarea
+          id="announcement-message"
+          name="message"
+          rows="4"
+          maxlength="2000"
+          class="kv-input"
+          placeholder="pl. 2 hét szabadság, következő sütés ünnepek után."
+          [(ngModel)]="announcement.message"
+        ></textarea>
+      </div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="kv-label" for="announcement-from">Megjelenítés ettől</label>
+          <input
+            id="announcement-from"
+            name="starts_on"
+            type="date"
+            class="kv-input cursor-pointer"
+            [(ngModel)]="announcement.starts_on"
+          />
+        </div>
+        <div>
+          <label class="kv-label" for="announcement-to">Megjelenítés eddig</label>
+          <input
+            id="announcement-to"
+            name="ends_on"
+            type="date"
+            class="kv-input cursor-pointer"
+            [min]="announcement.starts_on"
+            [(ngModel)]="announcement.ends_on"
+          />
+        </div>
+      </div>
+      <p class="text-xs text-gray-500">
+        A vásárlók a főoldalon és a rendelés oldalon látják, mindkét napot
+        beleértve.
+      </p>
+    </div>
+  </app-admin-modal>
+}

@@ -1,6 +1,9 @@
 <app-navbar></app-navbar>
 
 <div class="mx-auto px-2 pt-4">
+  @if (this.authService.loggedInUser) {
+  <app-announcements></app-announcements>
+  }
   @if (this.authService.loggedInUser && !this.isLoading && orders.length > 0) {
   <div class="flex justify-center">
     <h2 class="text-2xl font-bold text-[#c68958] mb-6 mt-4">
@@ -11,8 +14,17 @@
     class="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 justify-center mb-8"
   >
     @for (order of orders; track order.id) {
+    <div class="flex flex-col items-center gap-2 mb-4">
+    @if (scheduleNotes[order.order_schedule_id]) {
     <div
-      class="bg-white rounded-3xl shadow-lg border border-gray-200 p-6 flex flex-col gap-2 w-xs mx-auto mb-4"
+      class="w-xs flex items-start gap-2 rounded-2xl border border-[#c68958]/50 bg-[#fff7ec] px-4 py-2 text-sm text-[#7a5334] shadow-sm"
+    >
+      <span class="pi pi-info-circle mt-0.5 text-[#c68958]"></span>
+      <span class="whitespace-pre-line">{{ scheduleNotes[order.order_schedule_id] }}</span>
+    </div>
+    }
+    <div
+      class="bg-white rounded-3xl shadow-lg border border-gray-200 p-6 flex flex-col gap-2 w-xs mx-auto"
     >
       <div class="flex justify-center items-center mb-1">
         <div>
@@ -53,6 +65,7 @@
           </button>
         </div>
       }
+    </div>
     </div>
     }
   </div>

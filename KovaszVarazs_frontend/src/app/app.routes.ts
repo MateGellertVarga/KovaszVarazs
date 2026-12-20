@@ -106,6 +106,13 @@ export const routes: Routes = [
           ).then((m) => m.AdminStatisticsPageComponent),
       },
       {
+        path: 'kozlemenyek',
+        loadComponent: () =>
+          import(
+            './components/admin/admin-announcements-page/admin-announcements-page.component'
+          ).then((m) => m.AdminAnnouncementsPageComponent),
+      },
+      {
         path: 'felhasznalok',
         loadComponent: () =>
           import(
