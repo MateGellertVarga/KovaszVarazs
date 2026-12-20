@@ -6,6 +6,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OrderItemController;
 use App\Http\Controllers\OrderScheduleController;
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CostController;
 use App\Http\Controllers\CustomerController;
@@ -31,6 +32,7 @@ Route::prefix('auth')->group(function () {
 
 Route::get('products', [ProductController::class, 'index']);
 Route::get('products/{product}', [ProductController::class, 'show']);
+Route::get('announcements/active', [AnnouncementController::class, 'active']);
 
 
 /* Authenticated user endpoints */
@@ -90,6 +92,11 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::put('customers/{customer}', [CustomerController::class, 'update']);
     Route::post('customers/{customer}/merge', [CustomerController::class, 'merge']);
     Route::post('customers/{customer}/aliases/{alias}/detach', [CustomerController::class, 'detachAlias']);
+
+    Route::get('announcements', [AnnouncementController::class, 'index']);
+    Route::post('announcements', [AnnouncementController::class, 'store']);
+    Route::put('announcements/{announcement}', [AnnouncementController::class, 'update']);
+    Route::delete('announcements/{announcement}', [AnnouncementController::class, 'destroy']);
 
     Route::get('/registration-requests', [RegistrationRequestController::class, 'index']);
     Route::post('/registration-requests/{id}/approve', [RegistrationRequestController::class, 'approve']);
