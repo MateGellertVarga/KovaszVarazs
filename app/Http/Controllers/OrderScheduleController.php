@@ -12,6 +12,7 @@ use App\Http\Requests\UpdateOrderScheduleRequest;
 use App\Http\Resources\OrderScheduleResource;
 use App\Models\Order;
 use App\Models\OrderSeed;
+use App\Services\CustomerResolver;
 use AWS\CRT\Log;
 use Carbon\Carbon;
 use Exception;
@@ -104,6 +105,8 @@ class OrderScheduleController extends Controller
                         throw new Exception("Erre a névre ({$orderData['customer_name']}) már létezik rendelés ezen a napon.");
                     }
 
+                    $orderData['customer_id'] = app(CustomerResolver::class)
+                        ->resolve(null, $orderData['customer_name']);
                     $order = Order::create($orderData);
                     $orderItems = [];
 

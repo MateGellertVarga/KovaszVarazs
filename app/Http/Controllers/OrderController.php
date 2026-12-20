@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderSchedule;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\CustomerResolver;
 use App\Services\FcmService;
 use Carbon\Carbon;
 use Exception;
@@ -113,6 +114,8 @@ class OrderController extends Controller
 
         try {
             return DB::transaction(function () use ($data, $request, $orderSchedule) {
+                $data['customer_id'] = app(CustomerResolver::class)
+                    ->resolve($data['user_id'] ?? null, $data['customer_name'] ?? null);
                 $order = Order::create($data);
 
                 $orderItems = [];
@@ -239,6 +242,13 @@ class OrderController extends Controller
                 $oldOrderItems = $order->orderItems()->get();
                 $orderItemsData = collect($request->order_items ?? []);
                 $order->update($request->validated());
+
+                // Ha a nevet átírták (vagy még nincs vevőhöz kötve), újra eldöntjük a vevőt.
+                if ($order->wasChanged('customer_name') || $order->customer_id === null) {
+                    $order->update([
+                        'customer_id' => app(CustomerResolver::class)->resolve($order->user_id, $order->customer_name),
+                    ]);
+                }
 
                 if ($request->has('order_items')) {
                     foreach ($oldOrderItems as $existingItem) {

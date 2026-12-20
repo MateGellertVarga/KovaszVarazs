@@ -8,6 +8,7 @@ use App\Http\Controllers\OrderItemController;
 use App\Http\Controllers\OrderScheduleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CostController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\OrderSeedController;
 use App\Http\Controllers\RecipeController;
 use App\Http\Controllers\RegistrationRequestController;
@@ -80,6 +81,15 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
 
     Route::get('statistics/monthly', [StatisticsController::class, 'monthly']);
     Route::get('statistics/yearly', [StatisticsController::class, 'yearly']);
+    Route::get('statistics/monthlyTop', [StatisticsController::class, 'monthlyTop']);
+    Route::get('statistics/yearlyTop', [StatisticsController::class, 'yearlyTop']);
+
+    Route::get('customers', [CustomerController::class, 'index']);
+    Route::get('customers/duplicates', [CustomerController::class, 'duplicates']);
+    Route::post('customers/distinct', [CustomerController::class, 'markDistinct']);
+    Route::put('customers/{customer}', [CustomerController::class, 'update']);
+    Route::post('customers/{customer}/merge', [CustomerController::class, 'merge']);
+    Route::post('customers/{customer}/aliases/{alias}/detach', [CustomerController::class, 'detachAlias']);
 
     Route::get('/registration-requests', [RegistrationRequestController::class, 'index']);
     Route::post('/registration-requests/{id}/approve', [RegistrationRequestController::class, 'approve']);

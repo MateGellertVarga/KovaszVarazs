@@ -19,6 +19,7 @@ class Order extends Model
         'is_paying',
         'total_price',
         'order_schedule_id',
+        'customer_id',
     ];
 
     protected $casts = [
@@ -44,6 +45,11 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     public function gettotal_priceAttribute()
