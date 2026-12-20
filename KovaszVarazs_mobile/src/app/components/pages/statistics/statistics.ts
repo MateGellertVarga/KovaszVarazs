@@ -20,9 +20,19 @@ import {
   IonSelectOption,
 } from '@ionic/angular/standalone';
 import { DataService } from 'src/app/services/data.service';
-import { CostModel, StatisticsModel } from 'src/models/statisticsModel';
+import {
+  CostModel,
+  StatisticsModel,
+  TopCustomerModel,
+  TopCustomersModel,
+} from 'src/models/statisticsModel';
+
+/** Ennyi vásárló látszik a rangsorban, amíg nem kérik az összeset. */
+const TOP_CUSTOMERS_PREVIEW = 10;
 import { CostModalComponent } from '../../modals/cost-modal/cost-modal.component';
 import { ModalNavbarService } from 'src/app/services/modal-navbar.service';
+import { addIcons } from 'ionicons';
+import { personOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'statistics',
@@ -57,6 +67,7 @@ export class Statistics {
     private changeDetectorRef: ChangeDetectorRef
   ) {
     registerLocaleData(localeHU);
+    addIcons({ personOutline });
   }
 
   isLoading: boolean = true;
@@ -75,6 +86,18 @@ export class Statistics {
   editingCost: CostModel | null = null;
   totalSales: number = 0;
   totalCosts: number = 0;
+
+  topCustomers: TopCustomerModel[] = [];
+  topCustomersLoading: boolean = true;
+  topCustomersError: boolean = false;
+  showAllTopCustomers: boolean = false;
+  readonly topCustomersPreview = TOP_CUSTOMERS_PREVIEW;
+
+  get visibleTopCustomers(): TopCustomerModel[] {
+    return this.showAllTopCustomers
+      ? this.topCustomers
+      : this.topCustomers.slice(0, TOP_CUSTOMERS_PREVIEW);
+  }
 
   ionViewWillEnter() {
     this.loadStatistics();
@@ -125,6 +148,7 @@ export class Statistics {
 
   loadStatistics() {
     this.isLoading = true;
+    this.loadTopCustomers();
 
     const request =
       this.type === 'monthly'
@@ -163,6 +187,49 @@ export class Statistics {
       error: (err) => {
         console.error(err);
         this.isLoading = false;
+      },
+    });
+  }
+
+  /**
+   * Vásárlói rangsor (fizetett összeg szerint) külön kérésben, hogy egy hiba
+   * ne akassza meg a bevétel/kiadás statisztikát.
+   */
+  loadTopCustomers() {
+    this.topCustomersLoading = true;
+    this.topCustomersError = false;
+    this.showAllTopCustomers = false;
+    const requestedDate = this.currentDate;
+    const requestedType = this.type;
+
+    const request =
+      this.type === 'monthly'
+        ? this.dataService.getTopCustomersMonth(
+            this.formatMonth(this.currentDate)
+          )
+        : this.dataService.getTopCustomersYear(
+            this.currentDate.getFullYear().toString()
+          );
+
+    request.subscribe({
+      next: (result: TopCustomersModel) => {
+        // gyors lapozásnál egy korábbi időszak válasza ne írja felül az aktuálisat
+        if (requestedDate !== this.currentDate || requestedType !== this.type) {
+          return;
+        }
+        this.topCustomers = result.customers;
+        this.topCustomersLoading = false;
+        this.changeDetectorRef.detectChanges();
+      },
+      error: (err) => {
+        if (requestedDate !== this.currentDate || requestedType !== this.type) {
+          return;
+        }
+        console.error('Hiba a vásárlói rangsor betöltésekor:', err);
+        this.topCustomers = [];
+        this.topCustomersError = true;
+        this.topCustomersLoading = false;
+        this.changeDetectorRef.detectChanges();
       },
     });
   }

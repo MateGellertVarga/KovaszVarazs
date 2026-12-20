@@ -16,6 +16,19 @@ export interface SaleModel extends SaleQuantityModel {
   income: number;
 }
 
+export interface TopCustomerModel {
+  customer_id: number;
+  name: string;
+  is_registered: boolean;
+  order_count: number;
+  total_quantity: number;
+  total_paid: number;
+}
+
+export interface TopCustomersModel {
+  customers: TopCustomerModel[];
+}
+
 export interface CostModel {
   id: number;
   month: string;

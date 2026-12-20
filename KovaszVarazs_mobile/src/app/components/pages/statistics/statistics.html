@@ -150,6 +150,74 @@
       </ion-item>
       }
     </ion-list>
+
+    <!-- Vásárlói rangsor -->
+    <div class="mt-10">
+      <ion-title class="text-xl font-semibold">Vásárlói rangsor</ion-title>
+      <p class="px-5 text-sm text-stone-500">fizetett összeg szerint</p>
+    </div>
+
+    @if (topCustomersLoading) {
+    <div class="w-full flex justify-center items-center mt-2">
+      <img src="assets/loading.gif" alt="Loading..." class="h-12" />
+    </div>
+    } @else if (topCustomersError) {
+    <p class="px-5 py-4 text-center text-sm text-red-700">
+      A vásárlói rangsort nem sikerült betölteni.
+    </p>
+    } @else {
+    <ion-list class="mt-2 px-1">
+      <div
+        class="grid grid-cols-[minmax(0,1fr)_3rem_3.5rem_4.5rem] gap-x-1 w-full font-semibold border-b px-1 pb-1 text-sm"
+      >
+        <div class="text-left">Név</div>
+        <div class="text-center">Rend.</div>
+        <div class="text-center">Menny.</div>
+        <div class="text-right">Fizetett</div>
+      </div>
+
+      @for (customer of visibleTopCustomers; track customer.customer_id) {
+      <ion-item class="!p-0">
+        <div
+          class="grid grid-cols-[minmax(0,1fr)_3rem_3.5rem_4.5rem] gap-x-1 items-center w-full py-1 px-1 text-sm"
+        >
+          <div class="flex min-w-0 items-center gap-1 text-left">
+            <span class="break-words">{{ customer.name }}</span>
+            @if (customer.is_registered) {
+            <ion-icon
+              name="person-outline"
+              class="shrink-0 text-xs text-stone-500"
+              aria-label="Regisztrált felhasználó"
+            ></ion-icon>
+            }
+          </div>
+          <div class="text-center">{{ customer.order_count }}</div>
+          <div class="text-center">{{ customer.total_quantity }} db</div>
+          <div class="text-right font-semibold">
+            {{ customer.total_paid | number:'1.2-2' }} €
+          </div>
+        </div>
+      </ion-item>
+      } @empty {
+      <p class="px-5 py-4 text-center text-sm text-stone-500">
+        Nincs fizetett rendelés ebben az időszakban.
+      </p>
+      }
+    </ion-list>
+
+    @if (topCustomers.length > topCustomersPreview) {
+    <div class="flex justify-center mt-2">
+      <ion-button
+        fill="outline"
+        shape="round"
+        size="small"
+        (click)="showAllTopCustomers = !showAllTopCustomers"
+      >
+        @if (showAllTopCustomers) { Csak az első {{ topCustomersPreview }} }
+        @else { Összes mutatása ({{ topCustomers.length }}) }
+      </ion-button>
+    </div>
+    } }
   </div>
   } @if (editingCost !== null) {
   <app-cost-modal
