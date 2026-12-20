@@ -44,6 +44,13 @@ export const routes: Routes = [
           import('../pages/market/market').then((m) => m.Market),
       },
       {
+        path: 'announcements',
+        loadComponent: () =>
+          import('../pages/announcements/announcements').then(
+            (m) => m.Announcements
+          ),
+      },
+      {
         path: 'requests',
         loadComponent: () =>
           import('../pages/requests/requests').then((m) => m.Requests),

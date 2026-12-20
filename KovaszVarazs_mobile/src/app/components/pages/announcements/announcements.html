@@ -1,0 +1,103 @@
+<ion-header
+  [translucent]="true"
+  class="{{editing != null ? 'opacity-50 pointer-events-none' : ''}}"
+>
+  <ion-toolbar>
+    <ion-buttons slot="start"
+      ><ion-menu-button class="text-black"></ion-menu-button
+    ></ion-buttons>
+    <ion-title class="font-bold text-2xl text-center text-black"
+      >Közlemények</ion-title
+    >
+    <ion-buttons slot="end" class="pe-2">
+      <ion-button
+        (click)="newAnnouncement()"
+        class="w-10 h-10 rounded-full bg-[#D19263] text-white flex justify-center items-center font-bold shadow-md"
+      >
+        <ion-icon name="add" class="text-xl"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" [scrollY]="editing != null ? 'false' : 'true'">
+  <ion-refresher slot="fixed" (ionRefresh)="loadData($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (!isLoading && announcements.length === 0) {
+  <p class="mt-8 px-6 text-center text-gray-500">
+    Nincs közlemény. A + gombbal hozhatsz létre egyet, ha a vásárlóknak
+    szólnál valamiről (pl. szabadság).
+  </p>
+  }
+
+  <ion-list class="mb-16">
+    @for (a of announcements; track a.id) {
+    <ion-item>
+      <ion-card
+        class="w-11/12 mx-auto"
+        [class.opacity-60]="status(a) === 'expired'"
+      >
+        <ion-card-content>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="font-bold text-gray-800">
+              {{ formatDate(a.starts_on) }} – {{ formatDate(a.ends_on) }}
+            </span>
+            <span
+              class="rounded-full px-3 py-0.5 text-xs font-semibold"
+              [class.bg-green-100]="status(a) === 'active'"
+              [class.text-green-700]="status(a) === 'active'"
+              [class.bg-orange-100]="status(a) === 'upcoming'"
+              [class.text-orange-800]="status(a) === 'upcoming'"
+              [class.bg-gray-100]="status(a) === 'expired'"
+              [class.text-gray-500]="status(a) === 'expired'"
+              >{{ statusLabels[status(a)] }}</span
+            >
+          </div>
+          <p class="text-base text-gray-700 whitespace-pre-line">
+            {{ a.message }}
+          </p>
+
+          <div class="flex justify-evenly mt-3 pt-2 border-t">
+            <ion-button color="white" (click)="delete(a)">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  fill="red"
+                  d="M7 21q-.825 0-1.412-.587T5 19V6q-.425 0-.712-.288T4 5t.288-.712T5 4h4q0-.425.288-.712T10 3h4q.425 0 .713.288T15 4h4q.425 0 .713.288T20 5t-.288.713T19 6v13q0 .825-.587 1.413T17 21zm3-4q.425 0 .713-.288T11 16V9q0-.425-.288-.712T10 8t-.712.288T9 9v7q0 .425.288.713T10 17m4 0q.425 0 .713-.288T15 16V9q0-.425-.288-.712T14 8t-.712.288T13 9v7q0 .425.288.713T14 17"
+                />
+              </svg>
+            </ion-button>
+            <ion-button color="white" (click)="modify(a)">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  fill="grey"
+                  d="M3 21v-4.25L17.625 2.175L21.8 6.45L7.25 21zM17.6 7.8L19 6.4L17.6 5l-1.4 1.4z"
+                />
+              </svg>
+            </ion-button>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    </ion-item>
+    }
+  </ion-list>
+
+  @if (editing) {
+  <app-announcement-modal
+    [announcement]="editing"
+    (canceled)="onCanceled()"
+    (saved)="onSaved($event)"
+  ></app-announcement-modal>
+  }
+</ion-content>

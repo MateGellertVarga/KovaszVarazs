@@ -11,6 +11,7 @@ import {
 } from 'src/models/statisticsModel';
 import { ConfigService } from './config.service';
 import { RequestModel } from 'src/models/requestModel';
+import { AnnouncementModel } from 'src/models/announcementModel';
 import { OrderSeedModel } from 'src/models/orderSeedModel';
 import { UserModel } from 'src/models/userModel';
 import {
@@ -219,6 +220,35 @@ export class DataService {
 
   deleteCost(id: number): Observable<void> {
     return this.http.delete<void>(`${this.configService.apiUrl}/costs/${id}`);
+  }
+
+  getAnnouncements(): Observable<AnnouncementModel[]> {
+    return this.http.get<AnnouncementModel[]>(
+      `${this.configService.apiUrl}/announcements`
+    );
+  }
+
+  addAnnouncement(a: AnnouncementModel): Observable<AnnouncementModel> {
+    return this.http.post<AnnouncementModel>(
+      `${this.configService.apiUrl}/announcements`,
+      a
+    );
+  }
+
+  updateAnnouncement(
+    id: number,
+    a: AnnouncementModel
+  ): Observable<AnnouncementModel> {
+    return this.http.put<AnnouncementModel>(
+      `${this.configService.apiUrl}/announcements/${id}`,
+      a
+    );
+  }
+
+  deleteAnnouncement(id: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.configService.apiUrl}/announcements/${id}`
+    );
   }
 
   getSeeds(): Observable<OrderSeedModel[]> {
